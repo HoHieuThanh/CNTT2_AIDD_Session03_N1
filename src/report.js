@@ -23,6 +23,9 @@ function weeklyReport(tasks, now) {
   const done = tasks.filter(t => t.done).length;
   const byAssignee = overdueByAssignee(tasks, now).map(([name, n]) => `- ${name}: ${n}`);
   const soon = upcoming(tasks, now, 3).map(t => `- ${t.title} · ${t.assignee ?? 'Chưa giao'} · ${dm(t.due)}`);
+  const unassigned = tasks
+    .filter(t => !t.done && !t.assignee)
+    .map(t => `- ${t.title} · ${dm(t.due)}`);
   return [
     `Báo cáo tuần đến ${now.toLocaleDateString('vi-VN')}`,
     `Tổng số việc: ${tasks.length}`,
@@ -32,6 +35,8 @@ function weeklyReport(tasks, now) {
     ...byAssignee,
     'Sắp đến hạn (thứ Bảy – thứ Hai):',
     ...soon,
+    'Việc chưa giao:',
+    ...unassigned,
   ].join('\n');
 }
 const line = t => `- ${t.title} · ${t.assignee ?? 'Chưa giao'} · ${dm(t.due)}`;
