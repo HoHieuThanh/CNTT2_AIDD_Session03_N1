@@ -1,17 +1,17 @@
 const { overdue, todayLocal } = require('./filters');
 const { team } = require('./team');
 // Gom việc quá hạn theo từng người trong nhóm.
-function groupByOwner(tasks, now) {
+function groupByAssignee(tasks, now) {
   const late = overdue(tasks, now);
   const groups = {};
-  for (const name of team) groups[name] = { late: late.filter(t => t.owner === name) };
+  for (const name of team) groups[name] = { late: late.filter(t => t.assignee === name) };
   return groups;
 }
-function overdueByOwner(tasks, now) {
-  const rows = Object.entries(groupByOwner(tasks, now))
+function overdueByAssignee(tasks, now) {
+  const rows = Object.entries(groupByAssignee(tasks, now))
     .map(([name, g]) => [name, g.late.length])
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'vi'));
-  const unassigned = overdue(tasks, now).filter(t => !t.owner).length;
+  const unassigned = overdue(tasks, now).filter(t => !t.assignee).length;
   return [...rows, ['Chưa giao', unassigned]];
 }
 function upcoming(tasks, now, days) {
@@ -21,30 +21,30 @@ function upcoming(tasks, now, days) {
 const dm = s => `${s.slice(8, 10)}/${s.slice(5, 7)}`;
 function weeklyReport(tasks, now) {
   const done = tasks.filter(t => t.done).length;
-  const byOwner = overdueByOwner(tasks, now).map(([name, n]) => `- ${name}: ${n}`);
-  const soon = upcoming(tasks, now, 3).map(t => `- ${t.title} · ${t.owner ?? 'Chưa giao'} · ${dm(t.due)}`);
+  const byAssignee = overdueByAssignee(tasks, now).map(([name, n]) => `- ${name}: ${n}`);
+  const soon = upcoming(tasks, now, 3).map(t => `- ${t.title} · ${t.assignee ?? 'Chưa giao'} · ${dm(t.due)}`);
   return [
     `Báo cáo tuần đến ${now.toLocaleDateString('vi-VN')}`,
     `Tổng số việc: ${tasks.length}`,
     `Đã xong: ${done}`,
     `Quá hạn: ${overdue(tasks, now).length}`,
     'Việc trễ theo người:',
-    ...byOwner,
+    ...byAssignee,
     'Sắp đến hạn (thứ Bảy – thứ Hai):',
     ...soon,
   ].join('\n');
 }
-const line = t => `- ${t.title} · ${t.owner ?? 'Chưa giao'} · ${dm(t.due)}`;
+const line = t => `- ${t.title} · ${t.assignee ?? 'Chưa giao'} · ${dm(t.due)}`;
 // Báo cáo riêng của một người: việc quá hạn và việc sắp đến hạn của người đó.
 function personalReport(tasks, now, name) {
-  const g = groupByOwner(tasks, now)[name];
+  const g = groupByAssignee(tasks, now)[name];
   if (!g) return `Không có ai tên ${name} trong nhóm`;
   return [
     `Báo cáo tuần của ${name} đến ${now.toLocaleDateString('vi-VN')}`,
     `Quá hạn: ${g.late.length}`,
     ...g.late.map(line),
     'Sắp đến hạn (thứ Bảy – thứ Hai):',
-    ...upcoming(tasks, now, 3).filter(t => t.owner === name).map(line),
+    ...upcoming(tasks, now, 3).filter(t => t.assignee === name).map(line),
   ].join('\n');
 }
-module.exports = { weeklyReport, personalReport, overdueByOwner, upcoming, groupByOwner };
+module.exports = { weeklyReport, personalReport, overdueByAssignee, upcoming, groupByAssignee };
